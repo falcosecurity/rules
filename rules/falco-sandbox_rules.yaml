@@ -1292,7 +1292,7 @@
     and not allowed_containers
   output: Container started and not in allowed list | evt_type=%evt.type user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty
   priority: WARNING
-  tags: [maturity_sandbox, container, mitre_lateral_movement, T1610]
+  tags: [maturity_sandbox, container, mitre_execution, T1610]
 
 # In some environments, any attempt by a interpreted program (perl,
 # python, ruby, etc) to listen for incoming connections or perform
@@ -1698,7 +1698,7 @@
   enabled: false
   output: Detect Potential Container Breakout Exploit (CVE-2019-5736) | file=%fd.name evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty
   priority: WARNING
-  tags: [maturity_sandbox, container, filesystem, mitre_initial_access, T1611]
+  tags: [maturity_sandbox, container, filesystem, mitre_privilege_escalation, T1611]
 
 - list: known_decode_payload_containers
   items: []

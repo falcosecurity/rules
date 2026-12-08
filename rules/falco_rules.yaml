@@ -854,7 +854,7 @@
     and not user_known_contact_k8s_api_server_activities
   output: Unexpected connection to K8s API Server from container | connection=%fd.name lport=%fd.lport rport=%fd.rport fd_type=%fd.type fd_proto=%fd.l4proto evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty
   priority: NOTICE
-  tags: [maturity_stable, container, network, k8s, mitre_discovery, T1565]
+  tags: [maturity_stable, container, network, k8s, mitre_discovery, T1613]
 
 - rule: Netcat Remote Code Execution in Container
   desc: >
