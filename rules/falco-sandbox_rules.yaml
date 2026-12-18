@@ -2065,3 +2065,18 @@
   output: GPU management tool run in container | evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty exe_flags=%evt.arg.flags
   priority: CRITICAL
   tags: [maturity_sandbox, container, process, mitre_impact, T1496]
+
+- rule: Block Device Node Created Via Mknod
+  desc: >
+    Detects creation of a block device node using mknod. A block device node maps to a disk or partition, and an
+    attacker can create one (for example "mknod /tmp/blockfile b 8 2") and read or write the raw filesystem through
+    it to access or modify protected files while bypassing path based file monitoring and file integrity monitoring.
+    Legitimate block device nodes are created by udev under /dev, so creation from a shell is anomalous.
+  condition: >
+    spawned_process
+    and proc.name=mknod
+    and proc.cmdline contains " b "
+    and not proc.pname in (udevadm, systemd-udevd)
+  output: Block device node created via mknod (command=%proc.cmdline evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty)
+  priority: WARNING
+  tags: [maturity_sandbox, host, container, filesystem, mitre_defense_evasion, T1006]
