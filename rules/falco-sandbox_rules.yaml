@@ -2065,3 +2065,17 @@
   output: GPU management tool run in container | evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty exe_flags=%evt.arg.flags
   priority: CRITICAL
   tags: [maturity_sandbox, container, process, mitre_impact, T1496]
+
+- rule: Binary Executed Via Dynamic Linker
+  desc: >
+    Detects a binary executed by invoking the dynamic linker directly (for example
+    "/lib64/ld-linux-x86-64.so.2 /usr/bin/id"). The executed program is the dynamic linker (ld-linux or
+    ld-musl) itself, which does not happen during normal execution where the linker only acts as an
+    interpreter for other programs. Adversaries use this to proxy execution and evade controls that key
+    on the target binary.
+  condition: >
+    spawned_process
+    and (proc.name startswith "ld-linux" or proc.name startswith "ld-musl")
+  output: Binary executed via the dynamic linker (linker=%proc.name exe=%proc.exepath target_cmd=%proc.cmdline evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty)
+  priority: WARNING
+  tags: [maturity_sandbox, host, container, process, mitre_defense_evasion, T1218]
