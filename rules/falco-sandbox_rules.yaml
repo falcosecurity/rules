@@ -2065,3 +2065,17 @@
   output: GPU management tool run in container | evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty exe_flags=%evt.arg.flags
   priority: CRITICAL
   tags: [maturity_sandbox, container, process, mitre_impact, T1496]
+
+- rule: Hidden Process Via Proc Bind Mount
+  desc: >
+    Detects an attempt to hide a running process by bind-mounting a directory over its procfs entry
+    (for example "mount -o bind <dir> /proc/<pid>"). The target process keeps running but disappears
+    from tools that read /proc such as ps, top and pgrep. This is a procfs-based process-hiding
+    technique associated with defense evasion.
+  condition: >
+    evt.type=mount
+    and evt.dir=<
+    and evt.arg.dir glob "/proc/[0-9]*"
+  output: Process hidden via bind mount over procfs entry (target=%evt.arg.dir source=%evt.arg.dev flags=%evt.arg.flags evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty)
+  priority: WARNING
+  tags: [maturity_sandbox, host, container, filesystem, mitre_defense_evasion, T1564]
