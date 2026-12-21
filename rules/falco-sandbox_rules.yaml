@@ -1294,6 +1294,30 @@
   priority: WARNING
   tags: [maturity_sandbox, container, mitre_lateral_movement, T1610]
 
+# Writes to the dynamic linker configuration or preload list
+- macro: user_known_ld_config_writers
+  condition: (never_true)
+
+- rule: Dynamic Linker Config or Preload Modified
+  desc: >
+    Detects a write to /etc/ld.so.preload, /etc/ld.so.conf or a file below /etc/ld.so.conf.d/.
+    Any library named in /etc/ld.so.preload is loaded into every dynamically linked process, which
+    makes the file a common place for user-space rootkits to hide processes, files and network
+    connections. New search paths in ld.so.conf can also redirect library loading to an
+    attacker-controlled directory. Package managers and ldconfig are excluded. Override
+    user_known_ld_config_writers for configuration management tools that manage these files.
+  condition: >
+    open_write
+    and (fd.name = /etc/ld.so.preload or
+         fd.name = /etc/ld.so.conf or
+         fd.name startswith /etc/ld.so.conf.d/)
+    and not package_mgmt_procs
+    and not proc.name in (ldconfig, ldconfig.real)
+    and not user_known_ld_config_writers
+  output: Dynamic linker configuration modified | file=%fd.name evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty container_id=%container.id container_name=%container.name
+  priority: WARNING
+  tags: [maturity_sandbox, host, container, filesystem, mitre_persistence, mitre_defense_evasion, T1574.006]
+
 # In some environments, any attempt by a interpreted program (perl,
 # python, ruby, etc) to listen for incoming connections or perform
 # outgoing connections might be suspicious. These rules are not
