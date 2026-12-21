@@ -1595,6 +1595,29 @@
 - macro: user_known_run_as_root_container
   condition: (container.image.repository in (run_as_root_image_list))
 
+# Writes to the kernel module autoload configuration
+- macro: user_known_module_autoload_writers
+  condition: (never_true)
+
+- rule: Kernel Module Autoload Config Modified
+  desc: >
+    Detects a write to /etc/modules, /etc/modules-load.d/ or /etc/modprobe.d/. Entries in these
+    locations make the system load a kernel module at every boot, or change how a module is
+    loaded (for example with an install directive that runs a command). An attacker with root can
+    use them to persist a malicious kernel module or to run code during module loading. Package
+    managers are excluded. Override user_known_module_autoload_writers for configuration
+    management tools or installers that legitimately manage these files.
+  condition: >
+    open_write
+    and (fd.name = /etc/modules or
+         fd.name startswith /etc/modules-load.d/ or
+         fd.name startswith /etc/modprobe.d/)
+    and not package_mgmt_procs
+    and not user_known_module_autoload_writers
+  output: Kernel module autoload configuration modified | file=%fd.name evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty container_id=%container.id container_name=%container.name
+  priority: WARNING
+  tags: [maturity_sandbox, host, container, filesystem, mitre_persistence, T1547.006]
+
 # The rule is disabled by default and should be enabled when non-root container policy has been applied.
 # Note the rule will not work as expected when usernamespace is applied, e.g. userns-remap is enabled.
 - rule: Container Run as Root User
