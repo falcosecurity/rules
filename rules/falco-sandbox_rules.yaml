@@ -2065,3 +2065,29 @@
   output: GPU management tool run in container | evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty exe_flags=%evt.arg.flags
   priority: CRITICAL
   tags: [maturity_sandbox, container, process, mitre_impact, T1496]
+
+# Writes to kernel upcall helper paths exposed through procfs
+- macro: user_known_kernel_helper_writers
+  condition: (never_true)
+
+- rule: Kernel Helper Path Modified via procfs
+  desc: >
+    Detects a write to a procfs entry that tells the kernel which user-space program to run on its
+    behalf: /proc/sys/kernel/core_pattern (program piped on a crash), /proc/sys/kernel/modprobe
+    (program run to load a module), /proc/sys/kernel/hotplug (hotplug helper) and
+    /proc/sys/fs/binfmt_misc/register (handler for new executable formats). The kernel runs the
+    configured program as root in the initial namespaces, so changing one of these values is a
+    known privilege escalation and container escape technique from a privileged container or a
+    root shell. The systemd-sysctl service that applies sysctl.d settings at boot is excluded.
+    Override user_known_kernel_helper_writers for tools that legitimately set these values.
+  condition: >
+    open_write
+    and fd.name in (/proc/sys/kernel/core_pattern,
+                    /proc/sys/kernel/modprobe,
+                    /proc/sys/kernel/hotplug,
+                    /proc/sys/fs/binfmt_misc/register)
+    and not proc.name = systemd-sysctl
+    and not user_known_kernel_helper_writers
+  output: Kernel helper path modified via procfs | file=%fd.name evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty container_id=%container.id container_name=%container.name
+  priority: CRITICAL
+  tags: [maturity_sandbox, host, container, filesystem, mitre_privilege_escalation, T1611]
