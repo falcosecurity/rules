@@ -1823,6 +1823,29 @@
 - macro: is_miner_process
   condition: (proc.name in (miner_binaries))
 
+# Writes to boot-time startup scripts
+- macro: user_known_startup_script_writers
+  condition: (never_true)
+
+- rule: Boot Startup Script Modified
+  desc: >
+    Detects a write to /etc/rc.local, /etc/rc.d/rc.local or a script below /etc/update-motd.d/.
+    rc.local is executed as root at the end of boot, and the update-motd.d scripts are executed
+    as root every time a user logs in on many Debian and Ubuntu systems. Attackers append
+    commands to these files to keep root persistence across reboots or logins. Package managers
+    are excluded. Override user_known_startup_script_writers for configuration management tools
+    that legitimately manage these files.
+  condition: >
+    open_write
+    and (fd.name = /etc/rc.local or
+         fd.name = /etc/rc.d/rc.local or
+         fd.name startswith /etc/update-motd.d/)
+    and not package_mgmt_procs
+    and not user_known_startup_script_writers
+  output: Boot startup script modified | file=%fd.name evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty container_id=%container.id container_name=%container.name
+  priority: WARNING
+  tags: [maturity_sandbox, host, container, filesystem, mitre_persistence, T1037.004]
+
 - rule: Known Cryptominer Process Executed
   desc: >
     Detects execution of known cryptocurrency mining software by matching process names against
