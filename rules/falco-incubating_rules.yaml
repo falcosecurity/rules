@@ -963,16 +963,24 @@
 - macro: user_known_metadata_access
   condition: (k8s.ns.name = "kube-system")
 
-# On GCP, AWS and Azure, 169.254.169.254 is a special IP used to fetch
-# metadata about the instance. The metadata could be used to get credentials by attackers.
+# Common cloud instance/task metadata service IP addresses:
+# - 169.254.169.254: AWS EC2, GCP, Azure, Oracle Cloud, DigitalOcean, OpenStack
+# - 169.254.170.2: AWS ECS task metadata credentials endpoint
+# - 100.100.100.200: Alibaba Cloud metadata service
+# - fd00:ec2::254: AWS EC2 IMDS IPv6 endpoint
+- list: cloud_metadata_ips
+  items: [169.254.169.254, 169.254.170.2, 100.100.100.200, "fd00:ec2::254"]
+
+# Metadata endpoints can be abused by attackers to obtain temporary cloud credentials.
 - rule: Contact cloud metadata service from container
   desc: >
-    Detects attempts to communicate with the Cloud Instance Metadata Service from a container. This detection is narrowly focused
-    and might not apply to your environment. In addition, it could generate noise and require fine-tuning.
+    Detects attempts to communicate with a Cloud Instance or Task Metadata Service from a container.
+    This detection is narrowly focused and might not apply to your environment. In addition, it could
+    generate noise and require fine-tuning.
   condition: >
     outbound
     and container
-    and fd.sip="169.254.169.254"
+    and fd.sip in (cloud_metadata_ips)
     and not user_known_metadata_access
   enabled: true
   output: Outbound connection to cloud instance metadata service | connection=%fd.name lport=%fd.lport rport=%fd.rport fd_type=%fd.type fd_proto=%fd.l4proto evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty
